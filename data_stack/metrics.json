@@ -1,0 +1,20 @@
+{
+  "best_model": "xgboost",
+  "params": {
+    "n_estimators": 550,
+    "max_depth": 1,
+    "learning_rate": 0.04131778978549218,
+    "min_child_weight": 9.523886045348998,
+    "subsample": 0.5290886829638397,
+    "colsample_bytree": 0.5800963125537394,
+    "reg_lambda": 1.0062889244662272
+  },
+  "threshold": 0.25418621301651,
+  "promoted": false,
+  "champion_test_pr_auc": 0.550627225841011,
+  "test_pr_auc": 0.550627225841011,
+  "test_accuracy": 0.9114,
+  "test_precision": 0.45816326530612245,
+  "test_recall": 0.5584577114427861,
+  "test_f1": 0.5033632286995515
+}
