@@ -1,0 +1,5 @@
+[core]
+    remote = storage
+['remote "storage"']
+    url = s3://netq-dvc-cd5c62c3/dvc
+    region = eu-central-1
