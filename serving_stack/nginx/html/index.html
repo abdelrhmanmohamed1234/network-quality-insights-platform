@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Network Quality Insights</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f3f5f7; color: #1c2733; margin: 0; }
+    main { max-width: 420px; margin: 48px auto; padding: 28px; background: #fff; border: 1px solid #dde3e8; border-radius: 10px; }
+    h1 { font-size: 1.35rem; margin: 0 0 4px; }
+    p { margin: 0 0 20px; color: #55636f; }
+    label { display: block; margin-bottom: 14px; font-size: .9rem; }
+    input, select { display: block; width: 100%; box-sizing: border-box; margin-top: 4px; padding: 9px; font: inherit; border: 1px solid #b9c4cd; border-radius: 6px; background: #fff; }
+    button { width: 100%; padding: 11px; font: inherit; font-weight: 600; color: #fff; background: #0b5c7a; border: 0; border-radius: 6px; cursor: pointer; }
+    output { display: block; margin-top: 18px; min-height: 3em; font-size: 1.05rem; }
+    .bad { color: #a32020; } .good { color: #1b6b3a; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>Network Quality Insights</h1>
+  <p>Will this session drop?</p>
+  <form id="form">
+    <label>Region
+      <select name="region">
+        <option>cairo</option><option>alexandria</option><option>delta</option>
+        <option>canal</option><option>upper_egypt</option>
+      </select>
+    </label>
+    <label>Operator
+      <select name="operator">
+        <option>operator_a</option><option>operator_b</option><option>operator_c</option>
+      </select>
+    </label>
+    <label>Latency (ms)
+      <input name="latency_ms" type="number" min="0.1" step="any" value="600" required>
+    </label>
+    <label>Throughput (Mbps)
+      <input name="throughput_mbps" type="number" min="0" step="any" value="0.5" required>
+    </label>
+    <label>Hour (0-23)
+      <input name="hour" type="number" min="0" max="23" value="21" required>
+    </label>
+    <button>Predict</button>
+  </form>
+  <output id="result"></output>
+</main>
+<script>
+  const form = document.getElementById("form");
+  const result = document.getElementById("result");
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const data = Object.fromEntries(new FormData(form));
+    for (const key of ["latency_ms", "throughput_mbps", "hour"]) data[key] = Number(data[key]);
+    try {
+      const response = await fetch("/predict", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      });
+      if (!response.ok) throw new Error(`The API returned ${response.status}`);
+      const body = await response.json();
+      const percent = (body.drop_probability * 100).toFixed(1);
+      result.className = body.dropped ? "bad" : "good";
+      result.textContent = `${body.dropped ? "Likely to drop" : "Likely to stay up"}: ` +
+        `${percent}% drop probability (model version ${body.model_version})`;
+    } catch (error) {
+      result.className = "bad";
+      result.textContent = `Prediction failed. ${error.message}`;
+    }
+  });
+</script>
+</body>
+</html>

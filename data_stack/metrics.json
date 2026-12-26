@@ -10,8 +10,8 @@
     "reg_lambda": 1.0062889244662272
   },
   "threshold": 0.25418621301651,
-  "promoted": false,
-  "champion_test_pr_auc": 0.550627225841011,
+  "promoted": true,
+  "champion_test_pr_auc": 0.0,
   "test_pr_auc": 0.550627225841011,
   "test_accuracy": 0.9114,
   "test_precision": 0.45816326530612245,
