@@ -1,0 +1,45 @@
+name: MLflow image
+
+on:
+  push:
+    branches: [main]
+    paths: ["serving_stack/mlflow_server/**", ".github/workflows/mlflow-image.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+env:
+  # Change the last number here and in k8s/overlays when the Dockerfile changes
+  IMAGE: ghcr.io/${{ github.repository_owner }}/netq-mlflow:3.19.0-1
+
+jobs:
+  image:
+    name: Build, scan and push
+    runs-on: [self-hosted, netq]
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build
+        run: docker build --pull -t "$IMAGE" serving_stack/mlflow_server
+
+      # Report only: MLflow pins its own dependencies, and it is not public
+      - name: Scan the image
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v trivy-cache:/root/.cache/trivy \
+            aquasec/trivy:0.74.0 image --scanners vuln \
+            --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
+
+      - name: Push to GHCR
+        env:
+          TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
+          mkdir -p "$DOCKER_CONFIG"
+          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
+          echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE"

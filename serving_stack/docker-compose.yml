@@ -22,6 +22,9 @@ services:
       --backend-store-uri postgresql://netq:${POSTGRES_PASSWORD}@postgres:5432/mlflow
       --artifacts-destination /artifacts
       --allowed-hosts mlflow:5000,localhost:5000,127.0.0.1:5000
+    environment:
+      # Background workers are not used here and need about 2 GB
+      MLFLOW_SERVER_ENABLE_JOB_EXECUTION: "false"
     ports: ["127.0.0.1:5000:5000"]
     volumes: ["artifacts:/artifacts"]
     depends_on:

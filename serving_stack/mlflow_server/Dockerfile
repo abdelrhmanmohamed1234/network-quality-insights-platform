@@ -2,6 +2,7 @@ FROM python:3.13-slim
 
 ENV HOME=/tmp
 RUN pip install --no-cache-dir mlflow==3.19.0 "psycopg[binary]==3.3.11" \
+    && pip uninstall -y pip \
     && mkdir /artifacts && chown 10001 /artifacts
 
 USER 10001

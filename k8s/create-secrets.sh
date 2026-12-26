@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Create the secrets that must never be in Git. Safe to run again.
+set -euo pipefail
+
+GITHUB_USER=abdelrhmanmohamed1234
+REPO_URL=https://github.com/$GITHUB_USER/network-quality-insights-platform.git
+kubectl config use-context "${KUBE_CONTEXT:-kind-netq}"
+
+read -rsp "Token that reads the repository (Contents: read): " REPO_TOKEN; echo
+read -rsp "Classic token with read:packages: " PACKAGES_TOKEN; echo
+
+kubectl create namespace netq --dry-run=client -o yaml | kubectl apply -f -
+
+# Keep the existing password, because Postgres stores it in its volume
+if ! kubectl -n netq get secret netq-db >/dev/null 2>&1; then
+  kubectl -n netq create secret generic netq-db \
+    --from-file=POSTGRES_PASSWORD=<(openssl rand -hex 16 | tr -d '\n')
+fi
+
+kubectl -n netq create secret docker-registry ghcr \
+  --docker-server=ghcr.io --docker-username="$GITHUB_USER" \
+  --docker-password="$PACKAGES_TOKEN" --dry-run=client -o yaml | kubectl apply -f -
+
+# Lets Argo CD read the private repository
+kubectl -n argocd create secret generic netq-repo \
+  --from-literal=type=git --from-literal=url="$REPO_URL" \
+  --from-literal=username="$GITHUB_USER" --from-literal=password="$REPO_TOKEN" \
+  --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n argocd label secret netq-repo \
+  argocd.argoproj.io/secret-type=repository --overwrite
+
+echo "Secrets are ready."

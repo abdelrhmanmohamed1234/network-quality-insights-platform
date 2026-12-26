@@ -1,0 +1,17 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../base
+patches:
+  # kind maps node port 30080 to http://localhost:8080
+  - target: {kind: Service, name: nginx}
+    patch: |
+      - {op: add, path: /spec/type, value: NodePort}
+      - {op: add, path: /spec/ports/0/nodePort, value: 30080}
+images:
+  - name: netq-mlflow
+    newName: ghcr.io/abdelrhmanmohamed1234/netq-mlflow
+    newTag: 3.19.0-1
+  - name: netq-api
+    newName: ghcr.io/abdelrhmanmohamed1234/netq-api
+    newTag: set-by-ci # api-tag: updated by the CI pipeline

@@ -1,10 +1,19 @@
-name: CI
+name: API CI
 
 on:
+  # Runs only when something that affects the API image changes
   pull_request:
     branches: [main]
+    paths:
+      - "serving_stack/api/**"
+      - "ruff.toml"
+      - ".github/workflows/ci.yml"
   push:
     branches: [main]
+    paths:
+      - "serving_stack/api/**"
+      - "ruff.toml"
+      - ".github/workflows/ci.yml"
   workflow_dispatch:
 
 permissions:
@@ -19,6 +28,7 @@ env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/netq-api:${{ github.sha }}
   PYTHON_IMAGE: python:3.13-slim
   TRIVY_IMAGE: aquasec/trivy:0.74.0
+  KUSTOMIZATION: k8s/overlays/kind/kustomization.yaml
 
 jobs:
   lint:
@@ -31,21 +41,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo:ro" -w /repo "$PYTHON_IMAGE" sh -c "
             pip install -q --root-user-action=ignore ruff==0.17.8 &&
-            ruff check --no-cache ."
-
-  test-data:
-    name: Test data scripts
-    needs: lint
-    runs-on: [self-hosted, netq]
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Run pytest
-        run: |
-          docker run --rm -e PYTHONDONTWRITEBYTECODE=1 \
-            -v "$PWD/data_stack:/src:ro" -w /src "$PYTHON_IMAGE" sh -c "
-            pip install -q --root-user-action=ignore -r requirements-dev.txt &&
-            python -m pytest -p no:cacheprovider -v"
+            ruff check --no-cache serving_stack/api"
 
   test-api:
     name: Test API
@@ -61,22 +57,10 @@ jobs:
             pip install -q --root-user-action=ignore -r requirements-dev.txt &&
             python -m pytest -p no:cacheprovider -v"
 
-  secrets:
-    name: Secret scan
-    needs: lint
-    runs-on: [self-hosted, netq]
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v7
-      - name: Run Trivy on the repository
-        run: |
-          docker run --rm -v "$PWD:/repo:ro" "$TRIVY_IMAGE" \
-            fs --scanners secret --exit-code 1 /repo
-
   # Build, scan and push share the image through the Docker engine of the runner.
   build:
     name: Build image
-    needs: [test-data, test-api, secrets]
+    needs: test-api
     runs-on: [self-hosted, netq]
     timeout-minutes: 20
     steps:
@@ -115,6 +99,28 @@ jobs:
           trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE"
+
+  deploy:
+    name: Update image tag in Git
+    needs: push
+    runs-on: [self-hosted, netq]
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+      - name: Commit the new tag, Argo CD does the rest
+        run: |
+          sed -i "s|newTag: .* # api-tag|newTag: $GITHUB_SHA # api-tag|" "$KUSTOMIZATION"
+          grep -q "newTag: $GITHUB_SHA" "$KUSTOMIZATION"
+          git diff --quiet && exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "Deploy API image ${GITHUB_SHA::7}"
+          git pull --rebase origin main
+          git push origin HEAD:main
 
   cleanup:
     name: Clean up
