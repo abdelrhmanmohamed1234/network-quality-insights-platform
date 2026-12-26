@@ -1,0 +1,37 @@
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: netq-api
+spec:
+  groups:
+    - name: netq-api
+      rules:
+        - alert: ApiDown
+          expr: kube_deployment_status_replicas_available{namespace="netq", deployment="api"} == 0
+          for: 1m
+          labels: {severity: critical}
+          annotations:
+            summary: No API replica is available
+        - alert: ApiReplicasLow
+          expr: kube_deployment_status_replicas_available{namespace="netq", deployment="api"} == 1
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: Only one API replica is available
+        - alert: ApiHighErrorRate
+          expr: |
+            sum(rate(http_requests_total{namespace="netq", status="5xx"}[5m]))
+              / sum(rate(http_requests_total{namespace="netq"}[5m])) > 0.05
+          for: 2m
+          labels: {severity: critical}
+          annotations:
+            summary: 'More than 5% of requests fail ({{ $value | humanizePercentage }})'
+        - alert: ApiSlow
+          expr: |
+            histogram_quantile(0.95, sum by (le) (
+              rate(http_request_duration_seconds_bucket{namespace="netq", handler="/predict"}[5m])
+            )) > 0.5
+          for: 5m
+          labels: {severity: warning}
+          annotations:
+            summary: 'The slowest 5% of predictions take {{ $value | humanizeDuration }} or more'

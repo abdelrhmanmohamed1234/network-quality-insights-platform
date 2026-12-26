@@ -78,3 +78,10 @@ def test_predict_works_when_database_fails(client, monkeypatch):
 def test_stats(client):
     client.post("/predict", json=SESSION)
     assert client.get("/stats").json() == {"predictions": 1}
+
+
+def test_metrics(client):
+    client.post("/predict", json=SESSION)
+    metrics = client.get("/metrics").text
+    assert 'netq_predictions_total{model_version="7",result="drop"}' in metrics
+    assert 'handler="/predict"' in metrics

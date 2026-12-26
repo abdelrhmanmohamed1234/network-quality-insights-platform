@@ -50,6 +50,8 @@ spec:
                 secretKeyRef: {name: netq-db, key: POSTGRES_PASSWORD}
             - name: DATABASE_URL
               value: postgresql://netq:$(POSTGRES_PASSWORD)@postgres:5432/netq
+            - {name: OTEL_SERVICE_NAME, value: netq-api}
+            - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger.monitoring:4318"}
           # Time to download the model before the other probes start
           startupProbe:
             httpGet: {path: /health, port: http}

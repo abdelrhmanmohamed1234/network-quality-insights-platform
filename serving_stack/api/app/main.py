@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 
 from app.model import DropModel
 from app.store import PredictionStore
+from app.telemetry import PREDICTIONS, setup_telemetry, tracer
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -38,6 +39,7 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="Network Quality Insights", lifespan=lifespan)
+setup_telemetry(app)
 
 
 @app.post("/predict")
@@ -48,15 +50,20 @@ def predict(session: Session) -> Prediction:
     row["operator"] = row["operator"].strip().lower()
 
     model = app.state.model
-    probability = model.predict(row)
+    with tracer.start_as_current_span("model.predict") as span:
+        probability = model.predict(row)
+        span.set_attribute("model.version", model.version)
+        span.set_attribute("drop.probability", probability)
     result = Prediction(
         drop_probability=round(probability, 4),
         dropped=probability >= model.threshold,
         threshold=model.threshold,
         model_version=model.version,
     )
+    PREDICTIONS.labels("drop" if result.dropped else "ok", model.version).inc()
     try:
-        app.state.store.save({**row, **result.model_dump()})
+        with tracer.start_as_current_span("database.save"):
+            app.state.store.save({**row, **result.model_dump()})
     except Exception:
         # A database problem must not stop predictions.
         logger.exception("Could not save the prediction")

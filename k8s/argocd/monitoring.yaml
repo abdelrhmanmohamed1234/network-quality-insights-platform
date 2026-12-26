@@ -1,0 +1,21 @@
+# Jaeger, and the ServiceMonitor, alerts and dashboard of the API
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/abdelrhmanmohamed1234/network-quality-insights-platform.git
+    targetRevision: main
+    path: k8s/monitoring
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]
+    retry: # the first sync waits for the Prometheus CRDs
+      limit: 10
+      backoff: {duration: 20s, factor: 2, maxDuration: 3m}

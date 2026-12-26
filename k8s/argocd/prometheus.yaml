@@ -1,0 +1,63 @@
+# kube-prometheus-stack: Prometheus, Grafana, Alertmanager and kube-state-metrics
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: prometheus
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: https://prometheus-community.github.io/helm-charts
+    chart: kube-prometheus-stack
+    targetRevision: 96.10.0
+    helm:
+      releaseName: prometheus
+      valuesObject:
+        prometheus:
+          prometheusSpec:
+            retention: 2d
+            # Read every ServiceMonitor and rule, not only those of this chart
+            serviceMonitorSelectorNilUsesHelmValues: false
+            ruleSelectorNilUsesHelmValues: false
+            resources:
+              requests: {cpu: 100m, memory: 400Mi}
+              limits: {memory: 1Gi}
+        alertmanager:
+          alertmanagerSpec:
+            resources:
+              requests: {cpu: 10m, memory: 32Mi}
+              limits: {memory: 128Mi}
+        grafana:
+          admin: {existingSecret: grafana-admin, userKey: user, passwordKey: password}
+          service: {type: NodePort, nodePort: 30300}
+          defaultDashboardsEnabled: false
+          resources:
+            requests: {cpu: 50m, memory: 256Mi}
+            limits: {memory: 768Mi}
+        kube-state-metrics:
+          resources:
+            requests: {cpu: 10m, memory: 32Mi}
+            limits: {memory: 128Mi}
+        prometheusOperator:
+          admissionWebhooks: {enabled: false}
+          tls: {enabled: false}
+          resources:
+            requests: {cpu: 10m, memory: 64Mi}
+            limits: {memory: 256Mi}
+        # Our own rules are in k8s/monitoring. The rest is off to save memory.
+        defaultRules: {create: false}
+        nodeExporter: {enabled: false}
+        kubeApiServer: {enabled: false}
+        kubeControllerManager: {enabled: false}
+        kubeEtcd: {enabled: false}
+        kubeScheduler: {enabled: false}
+        kubeProxy: {enabled: false}
+        coreDns: {enabled: false}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions:
+      - CreateNamespace=true
+      - ServerSideApply=true # the CRDs are too large for a normal apply

@@ -29,4 +29,11 @@ kubectl -n argocd create secret generic netq-repo \
 kubectl -n argocd label secret netq-repo \
   argocd.argoproj.io/secret-type=repository --overwrite
 
+# Random Grafana password, kept if it already exists
+kubectl create namespace monitoring --dry-run=client -o yaml | kubectl apply -f -
+if ! kubectl -n monitoring get secret grafana-admin >/dev/null 2>&1; then
+  kubectl -n monitoring create secret generic grafana-admin --from-literal=user=admin \
+    --from-file=password=<(openssl rand -hex 12 | tr -d '\n')
+fi
+
 echo "Secrets are ready."
