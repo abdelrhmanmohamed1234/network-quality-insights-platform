@@ -1,0 +1,68 @@
+---
+- name: Install project tools in WSL
+  hosts: localhost
+  connection: local
+  become: true
+  vars:
+    kind_version: v0.30.0
+    kubectl_version: v1.34.0
+    helm_version: v3.18.6
+    terraform_version: 1.13.3
+  tasks:
+    - name: Install base packages
+      ansible.builtin.apt:
+        name: [curl, git, unzip, python3-venv]
+        update_cache: true
+
+    - name: Install kind
+      ansible.builtin.get_url:
+        url: "https://github.com/kubernetes-sigs/kind/releases/download/{{ kind_version }}/kind-linux-amd64"
+        dest: /usr/local/bin/kind
+        mode: "0755"
+
+    - name: Install kubectl
+      ansible.builtin.get_url:
+        url: "https://dl.k8s.io/release/{{ kubectl_version }}/bin/linux/amd64/kubectl"
+        dest: /usr/local/bin/kubectl
+        mode: "0755"
+
+    - name: Download and extract Helm
+      ansible.builtin.unarchive:
+        src: "https://get.helm.sh/helm-{{ helm_version }}-linux-amd64.tar.gz"
+        dest: /usr/local/bin
+        remote_src: true
+        extra_opts: [--strip-components=1, linux-amd64/helm]
+        creates: /usr/local/bin/helm
+
+    - name: Download and extract Terraform
+      ansible.builtin.unarchive:
+        src: "https://releases.hashicorp.com/terraform/{{ terraform_version }}/terraform_{{ terraform_version }}_linux_amd64.zip"
+        dest: /usr/local/bin
+        remote_src: true
+        creates: /usr/local/bin/terraform
+
+- name: Create the cluster and Argo CD
+  hosts: localhost
+  connection: local
+  become: false
+  vars:
+    terraform_dir: "{{ playbook_dir }}/../terraform"
+  tasks:
+    - name: Terraform init
+      ansible.builtin.command:
+        cmd: terraform init -input=false
+        chdir: "{{ terraform_dir }}"
+      changed_when: false
+
+    - name: Terraform apply
+      ansible.builtin.command:
+        cmd: terraform apply -auto-approve -input=false -no-color
+        chdir: "{{ terraform_dir }}"
+      register: tf_apply
+      changed_when: "'0 added, 0 changed, 0 destroyed' not in tf_apply.stdout"
+
+    - name: Wait for Argo CD
+      ansible.builtin.command: >
+        kubectl --context kind-netq -n argocd wait --for=condition=Available
+        deployment --all --timeout=600s
+      changed_when: false
