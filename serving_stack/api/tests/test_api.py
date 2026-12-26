@@ -1,7 +1,8 @@
 """API tests with a fake model and store, so no MLflow or Postgres is needed."""
 import pytest
-from app import main
 from fastapi.testclient import TestClient
+
+from app import main
 
 SESSION = {
     "region": " Canal ", "operator": "operator_a",
