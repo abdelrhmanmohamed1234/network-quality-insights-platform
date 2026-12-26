@@ -14,4 +14,4 @@ images:
     newTag: 3.19.0-1
   - name: netq-api
     newName: ghcr.io/abdelrhmanmohamed1234/netq-api
-    newTag: 1f4de19300d5a7ddcc734840e0b89a65afb36676 # api-tag: updated by the CI pipeline
+    newTag: 4e1dab37c88f144efdea02ddca7c88862d2898d6 # api-tag: updated by the CI pipeline
