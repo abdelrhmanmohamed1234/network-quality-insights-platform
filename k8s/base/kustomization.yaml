@@ -12,4 +12,4 @@ resources:
 images:
   - name: netq-api
     newName: ghcr.io/abdelrhmanmohamed1234/netq-api
-    newTag: 4e1dab37c88f144efdea02ddca7c88862d2898d6 # api-tag: updated by the CI pipeline
+    newTag: 9a67a8b80d1f29846e7f655999ae27cced753b2d # api-tag: updated by the CI pipeline
