@@ -4,4 +4,4 @@ kind: Component
 images:
   - name: netq-api
     newName: ghcr.io/abdelrhmanmohamed1234/netq-api
-    newTag: 9fd424602004d93436fbe997cb938ebd85605eae # api-tag: updated by the CI pipeline
+    newTag: dade1e82c787bd77a53b38c5a4657f8791a876bb # api-tag: updated by the CI pipeline
