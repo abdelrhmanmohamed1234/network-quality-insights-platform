@@ -31,6 +31,22 @@ resource "helm_release" "argocd" {
   values = [yamlencode({
     dex           = { enabled = false }
     notifications = { enabled = false }
+    configs = {
+      cm = {
+        # The built-in rule waits forever, because "Stopped" is False on a running model
+        "resource.customizations.health.serving.kserve.io_InferenceService" = <<-LUA
+          local conditions = obj.status and obj.status.conditions or {}
+          for _, condition in ipairs(conditions) do
+            if condition.type == "Ready" and condition.status == "True" then
+              return {status = "Healthy", message = "The model is ready"}
+            elseif condition.type == "Ready" and condition.status == "False" then
+              return {status = "Degraded", message = condition.message or "The model is not ready"}
+            end
+          end
+          return {status = "Progressing", message = "Waiting for the model"}
+        LUA
+      }
+    }
   })]
 
   depends_on = [helm_release.load_balancer_controller]
