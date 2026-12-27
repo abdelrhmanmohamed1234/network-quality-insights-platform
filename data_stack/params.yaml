@@ -1,5 +1,5 @@
 # Changed by the training workflow. New values make DVC run the pipeline again.
 data:
   rows: 50000
-  drift: none
-  seed: 102
+  drift: data
+  seed: 103

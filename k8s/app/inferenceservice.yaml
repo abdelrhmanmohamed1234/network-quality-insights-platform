@@ -8,7 +8,7 @@ spec:
     annotations:
       # Changed by the training workflow. A new value starts new pods, and they
       # load the new champion from MLflow.
-      netq/model-version: "1"
+      netq/model-version: "3"
     # Knative adds pods when each one gets more than about 50 requests per second
     minReplicas: 2
     maxReplicas: 6
