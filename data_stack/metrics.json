@@ -1,20 +1,21 @@
 {
   "best_model": "xgboost",
   "params": {
-    "n_estimators": 550,
-    "max_depth": 1,
-    "learning_rate": 0.04131778978549218,
-    "min_child_weight": 9.523886045348998,
-    "subsample": 0.5290886829638397,
-    "colsample_bytree": 0.5800963125537394,
-    "reg_lambda": 1.0062889244662272
+    "n_estimators": 250,
+    "max_depth": 2,
+    "learning_rate": 0.06977921490278444,
+    "min_child_weight": 1.7355056469855072,
+    "subsample": 0.9010984903770198,
+    "colsample_bytree": 0.5372753218398854,
+    "reg_lambda": 27.838036931305016
   },
-  "threshold": 0.25418621301651,
-  "promoted": true,
-  "champion_test_pr_auc": 0.0,
-  "test_pr_auc": 0.550627225841011,
-  "test_accuracy": 0.9114,
-  "test_precision": 0.45816326530612245,
-  "test_recall": 0.5584577114427861,
-  "test_f1": 0.5033632286995515
+  "threshold": 0.2800031900405884,
+  "model_version": 2,
+  "promoted": false,
+  "champion_test_pr_auc": 0.5728722751348126,
+  "test_pr_auc": 0.5700112240105597,
+  "test_accuracy": 0.9212,
+  "test_precision": 0.5022123893805309,
+  "test_recall": 0.5732323232323232,
+  "test_f1": 0.535377358490566
 }

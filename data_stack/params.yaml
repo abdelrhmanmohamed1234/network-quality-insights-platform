@@ -2,4 +2,4 @@
 data:
   rows: 50000
   drift: none
-  seed: 42
+  seed: 102

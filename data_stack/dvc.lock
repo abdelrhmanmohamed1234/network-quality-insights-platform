@@ -1,47 +1,48 @@
 schema: '2.0'
 stages:
   generate:
-    cmd: python generate_data.py --output data/sessions.csv
+    cmd: python generate_data.py --rows 50000 --drift none --seed 102 --output 
+      data/sessions.csv
     deps:
     - path: generate_data.py
       hash: md5
-      md5: 810b4c99bfefad6e2d149abedbe76dd8
-      size: 4923
+      md5: 24b9374eeb5922e662b24d35f71fb30f
+      size: 4804
     outs:
     - path: data/sessions.csv
       hash: md5
-      md5: ac960d82a44b8dddb3a9e5c1274113ee
-      size: 2602900
+      md5: c3e70cb875891b18bc651d2bb2f56944
+      size: 2602616
   clean:
     cmd: python clean_data.py --input data/sessions.csv --output 
       data/clean_sessions.csv
     deps:
     - path: clean_data.py
       hash: md5
-      md5: 04a79f6933ca374ac9376dcda92c3a15
-      size: 1729
+      md5: 3a572e7b5ca8419e8efe55bafa134bf5
+      size: 1677
     - path: data/sessions.csv
       hash: md5
-      md5: ac960d82a44b8dddb3a9e5c1274113ee
-      size: 2602900
+      md5: c3e70cb875891b18bc651d2bb2f56944
+      size: 2602616
     outs:
     - path: data/clean_sessions.csv
       hash: md5
-      md5: bbf1c73c6cd16c7d64084f1adafc7f06
-      size: 2705147
+      md5: e83be822f538df240473fef147fcc4ef
+      size: 2704844
   train:
     cmd: python train.py
     deps:
     - path: data/clean_sessions.csv
       hash: md5
-      md5: bbf1c73c6cd16c7d64084f1adafc7f06
-      size: 2705147
+      md5: e83be822f538df240473fef147fcc4ef
+      size: 2704844
     - path: train.py
       hash: md5
-      md5: a012595a2a26325220a29545fe5d9e6d
-      size: 11093
+      md5: 2dcfd28bc8cc5f5b33fc0f09624fe52d
+      size: 11938
     outs:
     - path: metrics.json
       hash: md5
-      md5: aac8e8e24e7d2409cc0b58b614b7401f
-      size: 569
+      md5: be0dcd2a00453431a1b627a1cb8d3f81
+      size: 594
