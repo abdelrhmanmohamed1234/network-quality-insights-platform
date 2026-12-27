@@ -1,0 +1,39 @@
+---
+# Delete everything in AWS. The load balancer and disks are created by
+# Kubernetes, so they must go first or they keep costing money.
+- name: Destroy the EKS platform
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    terraform_dir: "{{ playbook_dir }}/../terraform-eks"
+    kubectl: kubectl --context netq-eks
+  tasks:
+    - name: Stop Argo CD from recreating the project
+      ansible.builtin.command: >
+        {{ kubectl }} -n argocd delete application --all --cascade=orphan --ignore-not-found
+      changed_when: true
+
+    - name: Delete the load balancer
+      ansible.builtin.command: >
+        {{ kubectl }} delete ingress --all -A --timeout=300s
+      changed_when: true
+
+    - name: Delete the project and its disks
+      ansible.builtin.command: >
+        {{ kubectl }} delete namespace netq --ignore-not-found --timeout=300s
+      changed_when: true
+
+    - name: Wait until no disk is left
+      ansible.builtin.command: "{{ kubectl }} get pv -o name"
+      register: volumes
+      until: volumes.stdout == ""
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: Terraform destroy
+      ansible.builtin.command:
+        cmd: terraform destroy -auto-approve -input=false -no-color
+        chdir: "{{ terraform_dir }}"
+      changed_when: true

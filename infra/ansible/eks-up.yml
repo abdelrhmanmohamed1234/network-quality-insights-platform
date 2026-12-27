@@ -1,0 +1,38 @@
+---
+# Create the EKS cluster and connect kubectl to it.
+- name: Create the EKS platform
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    terraform_dir: "{{ playbook_dir }}/../terraform-eks"
+    region: us-east-1
+    cluster: netq
+  tasks:
+    - name: Check the AWS login
+      ansible.builtin.command: aws sts get-caller-identity
+      changed_when: false
+
+    - name: Terraform init
+      ansible.builtin.command:
+        cmd: terraform init -input=false
+        chdir: "{{ terraform_dir }}"
+      changed_when: false
+
+    - name: Terraform apply (about 20 minutes)
+      ansible.builtin.command:
+        cmd: terraform apply -auto-approve -input=false -no-color
+        chdir: "{{ terraform_dir }}"
+      register: tf_apply
+      changed_when: "'0 added, 0 changed, 0 destroyed' not in tf_apply.stdout"
+
+    - name: Connect kubectl
+      ansible.builtin.command: >
+        aws eks update-kubeconfig --region {{ region }} --name {{ cluster }} --alias netq-eks
+      changed_when: false
+
+    - name: Wait for Argo CD
+      ansible.builtin.command: >
+        kubectl --context netq-eks -n argocd wait --for=condition=Available
+        deployment --all --timeout=600s
+      changed_when: false

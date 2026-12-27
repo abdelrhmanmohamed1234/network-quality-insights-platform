@@ -12,7 +12,7 @@ permissions:
 
 env:
   # Change the last number here and in k8s/overlays when the Dockerfile changes
-  IMAGE: ghcr.io/${{ github.repository_owner }}/netq-mlflow:3.19.0-1
+  IMAGE: ghcr.io/${{ github.repository_owner }}/netq-mlflow:3.19.0-2
 
 jobs:
   image:

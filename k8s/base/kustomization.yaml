@@ -9,3 +9,7 @@ resources:
   - nginx.yaml
   - ../../serving_stack/nginx
   - ../../serving_stack/postgres
+images:
+  - name: netq-api
+    newName: ghcr.io/abdelrhmanmohamed1234/netq-api
+    newTag: 4e1dab37c88f144efdea02ddca7c88862d2898d6 # api-tag: updated by the CI pipeline
