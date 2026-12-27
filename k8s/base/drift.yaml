@@ -1,0 +1,54 @@
+# Every day: compare the latest requests with the training data
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: drift-check
+spec:
+  schedule: "0 6 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: 300
+      template:
+        metadata:
+          labels: {app: drift-check}
+        spec:
+          restartPolicy: Never
+          enableServiceLinks: false
+          automountServiceAccountToken: false
+          imagePullSecrets: [{name: ghcr}]
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 10001
+            seccompProfile: {type: RuntimeDefault}
+          containers:
+            - name: drift-check
+              image: netq-api # app/drift.py is in the same image as the API
+              command: [python, -m, app.drift]
+              env:
+                - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+                - {name: PUSHGATEWAY_ADDRESS, value: "http://pushgateway.monitoring:9091"}
+                - {name: GITHUB_REPOSITORY, value: abdelrhmanmohamed1234/network-quality-insights-platform}
+                - name: GITHUB_TOKEN # without it, drift only raises an alert
+                  valueFrom:
+                    secretKeyRef: {name: github-dispatch, key: token, optional: true}
+                - name: POSTGRES_PASSWORD
+                  valueFrom:
+                    secretKeyRef: {name: netq-db, key: POSTGRES_PASSWORD}
+                - name: DATABASE_URL
+                  value: postgresql://netq:$(POSTGRES_PASSWORD)@postgres:5432/netq
+              resources:
+                requests: {cpu: 50m, memory: 128Mi}
+                limits: {cpu: 500m, memory: 512Mi}
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities: {drop: [ALL]}
+              volumeMounts:
+                - {name: tmp, mountPath: /tmp}
+          volumes:
+            - name: tmp
+              emptyDir: {}

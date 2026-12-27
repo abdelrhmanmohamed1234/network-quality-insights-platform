@@ -5,6 +5,7 @@ resources:
   - jaeger.yaml
   - servicemonitor.yaml
   - alerts.yaml
+  - pushgateway.yaml
 configMapGenerator:
   - name: netq-dashboard
     files: [netq-dashboard.json]

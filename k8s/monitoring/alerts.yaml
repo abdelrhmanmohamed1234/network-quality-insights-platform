@@ -35,3 +35,8 @@ spec:
           labels: {severity: warning}
           annotations:
             summary: 'The slowest 5% of predictions take {{ $value | humanizeDuration }} or more'
+        - alert: DataDrift
+          expr: netq_feature_psi > 0.2
+          labels: {severity: warning}
+          annotations:
+            summary: 'Requests no longer look like the training data: {{ $labels.feature }} (PSI {{ $value | humanize }})'

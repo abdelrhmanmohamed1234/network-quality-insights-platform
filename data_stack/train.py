@@ -180,6 +180,22 @@ def tune(build, train: pd.DataFrame) -> dict:
             "model": model, "threshold": threshold, "metrics": metrics}
 
 
+def drift_reference(train: pd.DataFrame) -> dict:
+    """Describe the training data, so the drift check can compare requests with it."""
+    reference = {}
+    for name in CATEGORICAL:
+        share = train[name].value_counts(normalize=True)
+        # The last share is for categories that were never seen
+        reference[name] = {"categories": list(share.index), "shares": [*share, 0.0]}
+    for name in ["latency_ms", "throughput_mbps"]:
+        values = train[name].dropna()
+        edges = np.unique(values.quantile(np.arange(0.1, 1.0, 0.1)))
+        bins = np.searchsorted(edges, values, side="right")
+        shares = np.bincount(bins, minlength=len(edges) + 1) / len(values)
+        reference[name] = {"edges": edges.tolist(), "shares": shares.tolist()}
+    return reference
+
+
 def champion_score(test: pd.DataFrame) -> float:
     """Score the current champion on the same test data as the new model."""
     try:
@@ -244,10 +260,16 @@ def main() -> None:
     if promoted:
         client.set_registered_model_alias(MODEL_NAME, "champion", version)
 
+    # The champion, new or old, was just checked on this data. From now on the
+    # drift check compares the requests with it.
+    champion = client.get_model_version_by_alias(MODEL_NAME, "champion")
+    client.log_dict(champion.run_id, drift_reference(train), "reference.json")
+
     summary = {
         "best_model": best["name"],
         "params": best["params"],
         "threshold": best["threshold"],
+        "model_version": int(version),
         "promoted": promoted,
         "champion_test_pr_auc": previous,
         **metrics,

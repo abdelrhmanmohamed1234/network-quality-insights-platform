@@ -1,0 +1,85 @@
+name: Continuous training
+
+# Started by the drift check, or by hand from the Actions page.
+on:
+  workflow_dispatch:
+    inputs:
+      drift:
+        description: Kind of new data to train on
+        type: choice
+        options: [none, data, concept]
+        default: none
+
+permissions:
+  contents: write
+
+concurrency: continuous-training
+
+env:
+  KUBE_CONTEXT: netq-eks
+  MLFLOW_TRACKING_URI: http://localhost:5000
+  ISVC: k8s/kserve/inferenceservice.yaml
+
+jobs:
+  train:
+    name: Train, evaluate and promote
+    runs-on: [self-hosted, netq]
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Prepare Python
+        run: |
+          # One environment for each version of requirements.txt
+          venv="$HOME/.cache/netq-ct/$(sha256sum requirements.txt | cut -c1-12)"
+          if [ ! -f "$venv/ready" ]; then
+            python3 -m venv --clear "$venv"
+            "$venv/bin/pip" install -q -r requirements.txt
+            touch "$venv/ready"
+          fi
+          echo "$venv/bin" >> "$GITHUB_PATH"
+
+      - name: Choose the new data
+        env:
+          DRIFT: ${{ inputs.drift }}
+        run: |
+          sed -i -e "s/^  drift: .*/  drift: $DRIFT/" \
+                 -e "s/^  seed: .*/  seed: $((GITHUB_RUN_NUMBER + 100))/" data_stack/params.yaml
+          cat data_stack/params.yaml
+
+      - name: Generate, clean, train and promote if better
+        run: |
+          # Another program on this port could be a different MLflow
+          if (exec 3<>/dev/tcp/127.0.0.1/5000) 2>/dev/null; then
+            echo "Port 5000 is already used on the runner" >&2
+            exit 1
+          fi
+          kubectl --context "$KUBE_CONTEXT" -n netq port-forward svc/mlflow 5000:5000 &
+          trap 'kill %1' EXIT
+          for _ in $(seq 30); do
+            curl -sf "$MLFLOW_TRACKING_URI/health" && break
+            sleep 1
+          done
+          cd data_stack
+          # Without the run cache, so train.py always reports to MLflow
+          dvc repro --no-run-cache
+          dvc push
+
+      - name: Save the data version and deploy the model
+        run: |
+          read -r promoted version < <(python -c "
+          import json
+          m = json.load(open('data_stack/metrics.json'))
+          print(m['promoted'], m['model_version'])")
+          if [ "$promoted" = True ]; then
+            sed -i "s|netq/model-version: .*|netq/model-version: \"$version\"|" "$ISVC"
+          fi
+          echo "Version $version, promoted: $promoted" | tee -a "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data_stack "$ISVC"
+          git commit -m "Retrain on new data: version $version, promoted: $promoted"
+          git pull --rebase origin main
+          git push origin HEAD:main

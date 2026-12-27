@@ -1,6 +1,8 @@
 stages:
   generate:
-    cmd: python generate_data.py --output data/sessions.csv
+    cmd: >-
+      python generate_data.py --rows ${data.rows} --drift ${data.drift}
+      --seed ${data.seed} --output data/sessions.csv
     deps: [generate_data.py]
     outs: [data/sessions.csv]
   clean:
