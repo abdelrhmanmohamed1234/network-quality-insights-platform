@@ -1,0 +1,62 @@
+# Istio routes the traffic, Knative scales the pods with the number of requests
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/knative-extensions/net-istio/releases/download/knative-v1.24.1/istio.yaml
+  - https://github.com/knative/serving/releases/download/knative-v1.24.2/serving-core.yaml
+  - https://github.com/knative-extensions/net-istio/releases/download/knative-v1.24.1/net-istio.yaml
+patches:
+  # The public entry is the ALB, so Istio stays inside the cluster
+  - patch: |
+      apiVersion: v1
+      kind: Service
+      metadata: {name: istio-ingressgateway, namespace: istio-system}
+      spec: {type: ClusterIP}
+  # Smaller than the defaults, which are made for large clusters
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: istio-ingressgateway, namespace: istio-system}
+      spec:
+        replicas: 1
+        template:
+          spec:
+            containers:
+              - name: istio-proxy
+                resources:
+                  requests: {cpu: 100m, memory: 128Mi}
+                  limits: {cpu: "1", memory: 512Mi}
+  - patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: istiod, namespace: istio-system}
+      spec:
+        template:
+          spec:
+            containers:
+              - name: discovery
+                resources:
+                  requests: {cpu: 100m, memory: 512Mi}
+  - patch: |
+      apiVersion: autoscaling/v2
+      kind: HorizontalPodAutoscaler
+      metadata: {name: istiod, namespace: istio-system}
+      spec: {minReplicas: 1, maxReplicas: 2}
+  # Allow the pod settings that the API uses
+  - patch: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: config-features, namespace: knative-serving}
+      data:
+        kubernetes.podspec-nodeselector: enabled
+        kubernetes.podspec-tolerations: enabled
+        kubernetes.podspec-topologyspreadconstraints: enabled
+        kubernetes.podspec-securitycontext: enabled
+        secure-pod-defaults: enabled
+  # The image tags are commit ids, so they never change
+  - patch: |
+      apiVersion: v1
+      kind: ConfigMap
+      metadata: {name: config-deployment, namespace: knative-serving}
+      data:
+        registries-skipping-tag-resolving: kind.local,ko.local,dev.local,ghcr.io

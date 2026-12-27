@@ -1,0 +1,10 @@
+# Knative pods come and go, so Prometheus reads the pods instead of a Service
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: netq-api
+spec:
+  selector:
+    matchLabels: {serving.kserve.io/inferenceservice: netq-api}
+  podMetricsEndpoints:
+    - {port: user-port, path: /metrics, interval: 15s}

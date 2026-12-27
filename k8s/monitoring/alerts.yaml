@@ -7,13 +7,13 @@ spec:
     - name: netq-api
       rules:
         - alert: ApiDown
-          expr: kube_deployment_status_replicas_available{namespace="netq", deployment="api"} == 0
+          expr: sum(kube_deployment_status_replicas_available{namespace="netq", deployment=~"api|netq-api-predictor.*"}) == 0
           for: 1m
           labels: {severity: critical}
           annotations:
             summary: No API replica is available
         - alert: ApiReplicasLow
-          expr: kube_deployment_status_replicas_available{namespace="netq", deployment="api"} == 1
+          expr: sum(kube_deployment_status_replicas_available{namespace="netq", deployment=~"api|netq-api-predictor.*"}) == 1
           for: 5m
           labels: {severity: warning}
           annotations:

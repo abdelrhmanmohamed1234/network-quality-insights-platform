@@ -28,7 +28,7 @@ env:
   IMAGE: ghcr.io/${{ github.repository_owner }}/netq-api:${{ github.sha }}
   PYTHON_IMAGE: python:3.13-slim
   TRIVY_IMAGE: aquasec/trivy:0.74.0
-  KUSTOMIZATION: k8s/base/kustomization.yaml
+  KUSTOMIZATION: k8s/images/kustomization.yaml
 
 jobs:
   lint:

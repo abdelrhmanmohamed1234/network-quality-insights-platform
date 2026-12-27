@@ -1,0 +1,60 @@
+# The same API image as k8s/base/api.yaml, now run by KServe and Knative
+apiVersion: serving.kserve.io/v1beta1
+kind: InferenceService
+metadata:
+  name: netq-api
+spec:
+  predictor:
+    # Knative adds pods when each one gets more than about 50 requests per second
+    minReplicas: 2
+    maxReplicas: 6
+    scaleMetric: rps
+    scaleTarget: 50
+    timeout: 30
+    enableServiceLinks: false
+    automountServiceAccountToken: false
+    imagePullSecrets: [{name: ghcr}]
+    nodeSelector: {workload: app}
+    tolerations:
+      - {key: workload, operator: Equal, value: app, effect: NoSchedule}
+    securityContext:
+      runAsNonRoot: true
+      runAsUser: 10001
+      seccompProfile: {type: RuntimeDefault}
+    containers:
+      - name: kserve-container
+        image: netq-api
+        ports:
+          - {containerPort: 8000, protocol: TCP}
+        env:
+          - {name: MLFLOW_TRACKING_URI, value: "http://mlflow:5000"}
+          - name: POSTGRES_PASSWORD
+            valueFrom:
+              secretKeyRef: {name: netq-db, key: POSTGRES_PASSWORD}
+          - name: DATABASE_URL
+            value: postgresql://netq:$(POSTGRES_PASSWORD)@postgres:5432/netq
+          - {name: OTEL_SERVICE_NAME, value: netq-api}
+          - {name: OTEL_EXPORTER_OTLP_ENDPOINT, value: "http://jaeger.monitoring:4318"}
+        startupProbe:
+          httpGet: {path: /health, port: 8000}
+          periodSeconds: 5
+          failureThreshold: 24
+        readinessProbe:
+          httpGet: {path: /health, port: 8000}
+          periodSeconds: 5
+        livenessProbe:
+          httpGet: {path: /health, port: 8000}
+          periodSeconds: 10
+          timeoutSeconds: 3
+        resources:
+          requests: {cpu: 100m, memory: 256Mi}
+          limits: {cpu: "1", memory: 512Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          readOnlyRootFilesystem: true
+          capabilities: {drop: [ALL]}
+        volumeMounts:
+          - {name: tmp, mountPath: /tmp}
+    volumes:
+      - name: tmp
+        emptyDir: {}

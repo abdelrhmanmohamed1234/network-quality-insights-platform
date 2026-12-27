@@ -236,7 +236,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "kube_deployment_status_replicas_available{namespace=\"netq\",deployment=\"api\"}",
+          "expr": "sum(kube_deployment_status_replicas_available{namespace=\"netq\",deployment=~\"api|netq-api-predictor.*\"})",
           "legendFormat": ""
         }
       ]
@@ -512,7 +512,7 @@
             "type": "prometheus",
             "uid": "prometheus"
           },
-          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"netq\",container=\"api\"})",
+          "expr": "sum by (pod) (container_memory_working_set_bytes{namespace=\"netq\",container=~\"api|kserve-container\"})",
           "legendFormat": "{{pod}}"
         }
       ]

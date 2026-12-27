@@ -1,0 +1,30 @@
+# Only the main KServe controller. The LLM and local model parts are not used.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - https://github.com/kserve/kserve/releases/download/v0.21.0/kserve.yaml
+patches:
+  - target: {kind: Deployment, name: "kserve-localmodel-controller-manager|llmisvc-controller-manager"}
+    patch: |
+      apiVersion: apps/v1
+      kind: Deployment
+      metadata: {name: any}
+      $patch: delete
+  - target: {kind: DaemonSet, name: "kserve-.*-agent"}
+    patch: |
+      apiVersion: apps/v1
+      kind: DaemonSet
+      metadata: {name: any}
+      $patch: delete
+  - target: {kind: MutatingWebhookConfiguration, name: "llminferenceservice.*"}
+    patch: |
+      apiVersion: admissionregistration.k8s.io/v1
+      kind: MutatingWebhookConfiguration
+      metadata: {name: any}
+      $patch: delete
+  - target: {kind: ValidatingWebhookConfiguration, name: "llminferenceservice.*|localmodelcache.*"}
+    patch: |
+      apiVersion: admissionregistration.k8s.io/v1
+      kind: ValidatingWebhookConfiguration
+      metadata: {name: any}
+      $patch: delete
