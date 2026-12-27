@@ -11,13 +11,13 @@ permissions:
   packages: write
 
 env:
-  # Change the last number here and in k8s/overlays when the Dockerfile changes
+  # Change the last number here and in k8s/app when the Dockerfile changes
   IMAGE: ghcr.io/${{ github.repository_owner }}/netq-mlflow:3.19.0-2
 
 jobs:
   image:
     name: Build, scan and push
-    runs-on: [self-hosted, netq]
+    runs-on: netq-eks
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v7
@@ -30,7 +30,6 @@ jobs:
         run: |
           docker run --rm \
             -v /var/run/docker.sock:/var/run/docker.sock \
-            -v trivy-cache:/root/.cache/trivy \
             aquasec/trivy:0.74.0 image --scanners vuln \
             --severity HIGH,CRITICAL --ignore-unfixed "$IMAGE"
 
@@ -38,8 +37,5 @@ jobs:
         env:
           TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          export DOCKER_CONFIG="$RUNNER_TEMP/docker"
-          mkdir -p "$DOCKER_CONFIG"
-          trap 'rm -rf "$DOCKER_CONFIG"' EXIT
           echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker push "$IMAGE"

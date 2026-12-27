@@ -3,7 +3,6 @@ kind: Kustomization
 namespace: monitoring
 resources:
   - jaeger.yaml
-  - servicemonitor.yaml
   - alerts.yaml
   - pushgateway.yaml
 configMapGenerator:

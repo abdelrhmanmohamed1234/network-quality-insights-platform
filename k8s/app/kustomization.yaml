@@ -1,0 +1,25 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: netq
+resources:
+  - namespace.yaml
+  - storageclass.yaml
+  - postgres.yaml
+  - mlflow.yaml
+  - inferenceservice.yaml
+  - podmonitor.yaml
+  - drift.yaml
+  - nginx.yaml
+  - ingress.yaml
+  - ../../serving_stack/nginx
+  - ../../serving_stack/postgres
+configMapGenerator:
+  - name: nginx-conf
+    files: [default.conf=nginx.conf]
+images:
+  - name: netq-mlflow
+    newName: ghcr.io/abdelrhmanmohamed1234/netq-mlflow
+    newTag: 3.19.0-2
+  - name: netq-api
+    newName: ghcr.io/abdelrhmanmohamed1234/netq-api
+    newTag: dade1e82c787bd77a53b38c5a4657f8791a876bb # api-tag: updated by the CI pipeline

@@ -16,8 +16,9 @@ spec:
         prometheus:
           prometheusSpec:
             retention: 2d
-            # Read every ServiceMonitor and rule, not only those of this chart
+            # Read every monitor and rule, not only those of this chart
             serviceMonitorSelectorNilUsesHelmValues: false
+            podMonitorSelectorNilUsesHelmValues: false
             ruleSelectorNilUsesHelmValues: false
             resources:
               requests: {cpu: 100m, memory: 400Mi}
@@ -29,7 +30,6 @@ spec:
               limits: {memory: 128Mi}
         grafana:
           admin: {existingSecret: grafana-admin, userKey: user, passwordKey: password}
-          service: {type: NodePort, nodePort: 30300}
           defaultDashboardsEnabled: false
           resources:
             requests: {cpu: 50m, memory: 256Mi}

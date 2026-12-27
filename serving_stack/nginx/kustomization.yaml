@@ -1,8 +1,6 @@
-# Used by k8s/base, so Docker Compose and Kubernetes share the same files
+# Used by k8s/app, so Docker Compose and Kubernetes show the same page
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 configMapGenerator:
-  - name: nginx-conf
-    files: [default.conf]
   - name: nginx-html
     files: [html/index.html]

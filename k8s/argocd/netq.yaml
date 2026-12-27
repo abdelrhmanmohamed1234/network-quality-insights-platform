@@ -8,7 +8,7 @@ spec:
   source:
     repoURL: https://github.com/abdelrhmanmohamed1234/network-quality-insights-platform.git
     targetRevision: main
-    path: k8s/overlays/kind
+    path: k8s/app
   destination:
     server: https://kubernetes.default.svc
     namespace: netq
@@ -16,3 +16,7 @@ spec:
     automated:
       prune: true # delete what was removed from Git
       selfHeal: true # undo manual changes
+    syncOptions: [PruneLast=true] # start the new pods before the old ones stop
+    retry: # the first sync waits for KServe
+      limit: 10
+      backoff: {duration: 20s, factor: 2, maxDuration: 3m}

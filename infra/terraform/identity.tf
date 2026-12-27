@@ -65,3 +65,32 @@ resource "aws_s3_bucket_public_access_block" "artifacts" {
   ignore_public_acls      = true
   restrict_public_buckets = true
 }
+
+module "runner_identity" {
+  source  = "terraform-aws-modules/eks-pod-identity/aws"
+  version = "~> 2.0"
+
+  name                 = "${var.cluster_name}-runner"
+  attach_custom_policy = true
+
+  policy_statements = [
+    {
+      sid       = "ListBucket"
+      actions   = ["s3:ListBucket"]
+      resources = ["arn:aws:s3:::${var.dvc_bucket}"]
+    },
+    {
+      sid       = "ReadWriteData"
+      actions   = ["s3:GetObject", "s3:PutObject"]
+      resources = ["arn:aws:s3:::${var.dvc_bucket}/*"]
+    },
+  ]
+
+  associations = {
+    main = {
+      cluster_name    = module.eks.cluster_name
+      namespace       = "arc-runners"
+      service_account = "netq-eks-gha-rs-no-permission" # created by the runner chart
+    }
+  }
+}

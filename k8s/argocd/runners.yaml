@@ -1,0 +1,65 @@
+# GitHub Actions runners. Each job gets a new pod that is deleted at the end.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: arc-controller
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/actions/actions-runner-controller-charts
+    chart: gha-runner-scale-set-controller
+    targetRevision: 0.15.1
+    helm:
+      releaseName: arc
+      valuesObject:
+        serviceAccount: {name: arc-controller}
+        flags: {logLevel: info}
+        resources:
+          requests: {cpu: 50m, memory: 64Mi}
+          limits: {memory: 256Mi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: arc-systems
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true, ServerSideApply=true]
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: arc-runners
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: ghcr.io/actions/actions-runner-controller-charts
+    chart: gha-runner-scale-set
+    targetRevision: 0.15.1
+    helm:
+      releaseName: netq-eks # the name used in runs-on
+      valuesObject:
+        githubConfigUrl: https://github.com/abdelrhmanmohamed1234/network-quality-insights-platform
+        githubConfigSecret: github-runner # from k8s/create-secrets.sh
+        controllerServiceAccount: {namespace: arc-systems, name: arc-controller}
+        minRunners: 0
+        maxRunners: 3
+        containerMode: {type: dind} # a Docker engine next to each runner
+        template:
+          spec:
+            containers:
+              - name: runner
+                image: ghcr.io/actions/actions-runner:2.339.1
+                command: [/home/runner/run.sh]
+                resources:
+                  requests: {cpu: 500m, memory: 1Gi}
+                  limits: {memory: 4Gi}
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: arc-runners
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}
+    syncOptions: [CreateNamespace=true]
+    retry: # waits for the CRDs of the controller
+      limit: 10
+      backoff: {duration: 20s, factor: 2, maxDuration: 3m}

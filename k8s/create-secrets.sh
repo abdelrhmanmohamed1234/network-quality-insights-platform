@@ -4,9 +4,13 @@ set -euo pipefail
 
 GITHUB_USER=abdelrhmanmohamed1234
 REPO_URL=https://github.com/$GITHUB_USER/network-quality-insights-platform.git
-kubectl config use-context "${KUBE_CONTEXT:-kind-netq}"
+kubectl config use-context netq-eks
 
-read -rsp "Token that reads the repository (Contents: read): " REPO_TOKEN; echo
+# Fine-grained token for this repository, with read and write access to:
+#   Contents   (Argo CD reads the manifests)
+#   Actions    (the drift check starts the training)
+#   Administration (registers the runners)
+read -rsp "Fine-grained token for the repository: " REPO_TOKEN; echo
 read -rsp "Classic token with read:packages: " PACKAGES_TOKEN; echo
 
 kubectl create namespace netq --dry-run=client -o yaml | kubectl apply -f -
@@ -35,5 +39,14 @@ if ! kubectl -n monitoring get secret grafana-admin >/dev/null 2>&1; then
   kubectl -n monitoring create secret generic grafana-admin --from-literal=user=admin \
     --from-file=password=<(openssl rand -hex 12 | tr -d '\n')
 fi
+
+# Lets the drift check start the training workflow
+kubectl -n netq create secret generic github-dispatch \
+  --from-literal=token="$REPO_TOKEN" --dry-run=client -o yaml | kubectl apply -f -
+
+# Lets the runner controller register runners
+kubectl create namespace arc-runners --dry-run=client -o yaml | kubectl apply -f -
+kubectl -n arc-runners create secret generic github-runner \
+  --from-literal=github_token="$REPO_TOKEN" --dry-run=client -o yaml | kubectl apply -f -
 
 echo "Secrets are ready."

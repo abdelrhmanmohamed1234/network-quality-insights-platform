@@ -1,7 +1,0 @@
-# The API image, shared by the Deployment and the KServe InferenceService
-apiVersion: kustomize.config.k8s.io/v1alpha1
-kind: Component
-images:
-  - name: netq-api
-    newName: ghcr.io/abdelrhmanmohamed1234/netq-api
-    newTag: dade1e82c787bd77a53b38c5a4657f8791a876bb # api-tag: updated by the CI pipeline

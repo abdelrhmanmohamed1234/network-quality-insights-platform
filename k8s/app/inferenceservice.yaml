@@ -1,4 +1,4 @@
-# The same API image as k8s/base/api.yaml, now run by KServe and Knative
+# The FastAPI application, run by KServe and scaled by Knative
 apiVersion: serving.kserve.io/v1beta1
 kind: InferenceService
 metadata:

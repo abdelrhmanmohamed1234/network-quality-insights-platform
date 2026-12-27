@@ -1,4 +1,4 @@
-# Jaeger, and the ServiceMonitor, alerts and dashboard of the API
+# Jaeger, and the alerts and dashboard of the API
 apiVersion: argoproj.io/v1alpha1
 kind: Application
 metadata:

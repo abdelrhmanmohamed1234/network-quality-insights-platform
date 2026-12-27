@@ -21,6 +21,15 @@ spec:
     spec:
       enableServiceLinks: false
       automountServiceAccountToken: false
+      # Run on the application nodes, one replica on each
+      nodeSelector: {workload: app}
+      tolerations:
+        - {key: workload, operator: Equal, value: app, effect: NoSchedule}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector: {matchLabels: {app: nginx}}
       securityContext:
         runAsNonRoot: true
         runAsUser: 101

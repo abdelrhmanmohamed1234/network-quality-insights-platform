@@ -5,7 +5,7 @@
   connection: local
   gather_facts: false
   vars:
-    terraform_dir: "{{ playbook_dir }}/../terraform-eks"
+    terraform_dir: "{{ playbook_dir }}/../terraform"
     region: us-east-1
     cluster: netq
   tasks:
