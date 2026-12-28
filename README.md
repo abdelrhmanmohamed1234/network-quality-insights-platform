@@ -170,11 +170,18 @@ The API rejects impossible values, such as a negative latency or hour 25, with a
 | Version | Trained on | PR-AUC | Precision | Recall | F1 | Accuracy | Result |
 |---|---|---|---|---|---|---|---|
 | v2 | New normal data | 0.570 | 0.50 | 0.57 | 0.54 | 0.92 | Not promoted: v1 scored 0.573 on the same test data |
-| **v3** | Data after drift | **0.625** | 0.54 | 0.65 | 0.59 | 0.88 | **Promoted, now in production** |
+| **v3** | Data after drift | **0.625** | 0.54 | 0.65 | 0.59 | 0.88 | **Promoted, now in production:** v1 scored 0.623 on the same test data |
 
 Compare a version only with the champion on the same test data. The two rows use different data, so they do not show that v3 is better than v2 in general.
 
+The model registry keeps all three versions. The API loads the one with the alias `champion`, and reads its decision threshold from the tag:
+
+![MLflow registry](docs/images/mlflow-registry.png)
+
+<details><summary>All training runs</summary>
+
 ![MLflow runs](docs/images/mlflow-runs.png)
+</details>
 
 <details><summary>Model version 3 in MLflow</summary>
 
@@ -212,7 +219,9 @@ Argo CD then deploys what is in Git:
 3. The new model and the champion are scored on the same new test data.
 4. The new model is promoted only if its PR-AUC is higher by more than 0.001. The workflow then commits the version to Git, and Argo CD starts new pods.
 
-**Tested on the cluster.** I sent traffic with 60% higher latency and 30% lower throughput. The alert fired for `latency_ms` on model version 1, version 3 was trained and promoted, and the website now answers with version 3.
+**Tested on the cluster.** I sent traffic with 60% higher latency and 30% lower throughput. The check found drift in `latency_ms` (PSI 0.53) and started the training by itself. The new model, version 3, scored 0.625 against 0.623 for version 1, so it was promoted, and the website now answers with version 3.
+
+![Drift check log](docs/images/drift-log.png)
 
 ![DataDrift alert](docs/images/alert-datadrift.png)
 
@@ -260,6 +269,7 @@ Jaeger shows where the time goes. In this request of 7.7 ms, the model took 0.2 
 
 ## Assumptions and limits
 
+- **The promotion margin is small.** Version 3 won by 0.002, which can be partly luck on 10,000 test sessions. In production I would send it 10% of the traffic first.
 - **The data is synthetic.** The scores show that the pipeline works, not how it would perform on a real network.
 - **The new data for retraining is generated too.** In production, this step would read real sessions with their real result.
 - **Only the inputs are checked for drift.** Finding a change in the relation between inputs and drops needs the real result of each session.
